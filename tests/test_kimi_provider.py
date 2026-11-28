@@ -234,8 +234,20 @@ KIMI_APP_MARKERS = (
     "chosen_settings = choose_kimi_model(chosen_settings)",
 )
 
+APP_FILES = (
+    pytest.param("app.py", id="app.py"),
+    pytest.param(
+        "app_local.py",
+        id="app_local.py",
+        marks=pytest.mark.skipif(
+            not Path(REPO_ROOT, "app_local.py").is_file(),
+            reason="local-only app file is not present in a clean checkout",
+        ),
+    ),
+)
 
-@pytest.mark.parametrize("filename", ["app.py", "app_local.py"])
+
+@pytest.mark.parametrize("filename", APP_FILES)
 def test_app_files_expose_kimi_selector(filename: str) -> None:
     """Оба приложения содержат подпись, селектор и ветку вызова Kimi."""
     text = Path(REPO_ROOT, filename).read_text(encoding="utf-8")
@@ -254,7 +266,7 @@ def test_kimi_title_for_sidebar() -> None:
 VENDOR_MODEL_LABELS = ('"Модель Kimi"', '"Модель Mistral"', '"Модель GigaChat"')
 
 
-@pytest.mark.parametrize("filename", ["app.py", "app_local.py"])
+@pytest.mark.parametrize("filename", APP_FILES)
 def test_model_selector_label_is_uniform(filename: str) -> None:
     """Селектор модели называется одинаково у всех провайдеров — «Модель LLM».
 

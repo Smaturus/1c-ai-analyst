@@ -43,6 +43,9 @@ fi
 echo "[pre-push] ruff..."
 "$PY" -m ruff check src
 
+echo "[pre-push] generate GoldenSet fixtures..."
+"$PY" "$ROOT/tools/sync_golden_set.py"
+
 echo "[pre-push] pytest..."
 "$PY" -m pytest -q
 
