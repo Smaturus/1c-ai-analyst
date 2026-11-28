@@ -302,13 +302,13 @@ def process_request(
             decision = planner.plan(question, history, profile)
         _mark(session, steps, "plan")
         llm_success = decision.source == "llm" and decision.ok
-        decision, limit_applied = _offline_clarification_limit_decision(
+        limited_decision, limit_applied = _offline_clarification_limit_decision(
             question,
             decision,
             profile=profile,
             rounds=session.clarification_rounds,
         )
-        if limit_applied and decision is None:
+        if limited_decision is None:
             return AssistantResult(
                 ok=False,
                 intent=None,
@@ -319,6 +319,7 @@ def process_request(
                 llm_success=False,
                 clarification_limit_applied=True,
             )
+        decision = limited_decision
         clarification_limit_applied = limit_applied
 
     # Лимит LLM считается по факту успешного вызова, ещё до защиты от подмены.
