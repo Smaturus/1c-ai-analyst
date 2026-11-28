@@ -724,6 +724,14 @@ def test_compare_tops_requires_two_periods_in_dsl() -> None:
             '{"intent":"compare_top_products","params":{"period1":["2023-01-01","2023-12-31"]}}'
         )
 
+def test_parse_plan_json_rejects_reversed_period() -> None:
+    """Начало периода не может быть позже конца."""
+    with pytest.raises(ValidationError):
+        parse_plan_json(
+            '{"intent":"compare_top_products","params":'
+            '{"period1":["2024-12-31","2024-01-01"],'
+            '"period2":["2023-01-01","2023-12-31"]}}'
+        )
 
 # --------------------------------------------------------------------------- #
 # Интент 7: отрицательная выручка (возвраты, сторно)
