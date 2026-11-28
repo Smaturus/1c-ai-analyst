@@ -54,6 +54,9 @@ jobs:
           python tools/sanitize_public_artifacts.py --check
           python -m pytest tests/test_public_figures.py tests/test_no_local_paths.py -q
 
+      - name: Generate GoldenSet test data
+        run: python tools/sync_golden_set.py
+
       - name: Run pytest
         run: python -m pytest -q
 
