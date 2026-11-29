@@ -227,11 +227,13 @@ def set_alerts_enabled(enabled: bool) -> Path | None:
 def alert_status() -> dict[str, Any]:
     """Текущее состояние выключателя — для runbook и CLI."""
     flag = alert_flag_path()
+    window = alert_window(date.today()) 
     return {
         "enabled": alerts_enabled(),
         "env": os.environ.get(ALERTS_ENABLED_ENV),
         "flag_path": str(flag),
         "flag_present": flag.exists(),
+        "window": window.label if window else None
     }
 
 
