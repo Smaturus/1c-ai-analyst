@@ -10,7 +10,8 @@
 - DSL accuracy — для ok: совпали ли интент и канонические параметры;
 - fact-check — для ok: `check_facts` по `SummaryPayload` (все ярлыки + числа).
 
-Отчёт пишется в Markdown (`docs/EVAL_LIVE.md`) и JSON (`docs/EVAL_LIVE.json`).
+Отчёт пишется в Markdown (`docs/EVAL_LIVE.md`) и JSON (`docs/EVAL_LIVE.json`);
+файлы `docs/EVAL_*` локальные (в `.gitignore`), в публикацию не входят.
 ``test_033`` (revenue_vat вне MVP) пропускается по xfail.
 
 Использование::
@@ -285,7 +286,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--label",
         default="",
-        help="Суффикс файлов отчёта: docs/EVAL_LIVE_<label>.md (пусто — EVAL_LIVE.md)",
+        help="Суффикс отчёта: docs/EVAL_LIVE_<label>.* (локально, не в git; пусто — EVAL_LIVE.*)",
     )
     args = parser.parse_args()
 

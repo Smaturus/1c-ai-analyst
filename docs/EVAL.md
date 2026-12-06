@@ -138,7 +138,8 @@ judge — авторитет по формулировкам и честност
 | 2026-11-19 | deepseek / deepseek-chat (judge, contradiction) | — | — | 96.0 |
 
 Status accuracy: deepseek 89.8 %, gigachat 83.7 % (2026-11-18); после S1 — deepseek 100 %.
-Детали — в `EVAL_LIVE*.md`, `EVAL_JUDGE.md` (+ JSON рядом).
+Подробные отчёты live/judge (`docs/EVAL_LIVE*`, `docs/EVAL_JUDGE*`) пишутся локально
+инструментами и **не публикуются** (см. `.gitignore`).
 
 **Judge history:** 52.0 % (сырой CSV — мерил арифметику LLM) → 80.0 % (payload,
 рубрика на полноту) → 92.0 % (рубрика на противоречие) → **96.0 %** (метки периода

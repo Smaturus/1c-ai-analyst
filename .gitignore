@@ -111,6 +111,9 @@ _diag10.py
 _analyze.py
 _list_cases.py
 
+# Результаты live/judge прогонов (не публичная документация; методология — docs/EVAL.md)
+docs/EVAL_*
+
 # Экспериментальный semantic layer (локальные наработки, не публикуются)
 Semantic_layer/
 
