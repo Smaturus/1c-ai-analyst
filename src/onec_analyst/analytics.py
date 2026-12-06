@@ -56,7 +56,7 @@ import numpy as np
 import pandas as pd
 
 from onec_analyst.data_loader import COUNTERPARTY, DATE, PRODUCT, QUANTITY, REVENUE
-from onec_analyst.entities import resolve_entity
+from onec_analyst.entities import matches_entity_text, resolve_entity
 
 __all__ = [
     "CHECK",
@@ -1165,7 +1165,13 @@ def _filter_text(
     *,
     label: str,
 ) -> pd.DataFrame:
-    """Отфильтровать строки по подстроке в текстовой колонке (без учёта регистра)."""
+    """Отфильтровать строки по названию: unique resolve → surface → lemma-семья.
+
+    Уникальный ``resolve_entity`` даёт каноническое имя (один SKU). Если резолв
+    неоднозначен или не сработал, сначала surface-``contains``, затем
+    lemma-подпоследовательность — чтобы «умной колонки» нашло всё семейство
+    «Умная колонка …», а не пустой результат.
+    """
     if value is None:
         return df
     if not isinstance(value, str) or not value.strip():
@@ -1174,14 +1180,20 @@ def _filter_text(
         raise ValueError(
             f"Для {label} нужна колонка {column!r}; доступно: {list(df.columns)}"
         )
-    catalog = df[column].dropna().astype("string").unique().tolist()
+    series = df[column].astype("string")
+    catalog = series.dropna().unique().tolist()
     resolution = resolve_entity(value.strip(), catalog)
-    mask = (
-        df[column]
-        .astype("string")
-        .str.contains(resolution.value, case=False, na=False, regex=False)
-    )
-    return df.loc[mask]
+    if resolution.resolved:
+        mask = series.str.contains(resolution.value, case=False, na=False, regex=False)
+        return df.loc[mask]
+    needle = value.strip()
+    mask = series.str.contains(needle, case=False, na=False, regex=False)
+    if mask.any():
+        return df.loc[mask]
+    matched = {str(name) for name in catalog if matches_entity_text(needle, str(name))}
+    if not matched:
+        return df.loc[mask]
+    return df.loc[series.isin(matched)]
 
 
 def _filter_product(df: pd.DataFrame, product_filter: str | None) -> pd.DataFrame:
