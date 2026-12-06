@@ -21,12 +21,13 @@ def test_normalized_case_and_yo() -> None:
     assert resolution.how == "normalized"
 
 
-def test_fuzzy_declension() -> None:
+def test_lemma_declension() -> None:
+    """Падеж снимается lemma-равенством токенов («Колонки» → «Колонка»)."""
     resolution = resolve_entity("Колонки Му", _CATALOG)
     assert resolution.resolved
     assert resolution.value == "Колонка Му"
-    assert resolution.how == "fuzzy"
-    assert resolution.score >= 0.8
+    assert resolution.how == "lemma"
+    assert resolution.score == 1.0
 
 
 def test_anti_case_does_not_match_other_product() -> None:
@@ -34,8 +35,16 @@ def test_anti_case_does_not_match_other_product() -> None:
     assert not resolution.resolved
 
 
-def test_ambiguous_catalog_is_not_resolved() -> None:
-    resolution = resolve_entity("Колонки Му", ["Колонка Му", "Колонки Му 2"])
+def test_ambiguous_family_is_not_resolved() -> None:
+    """Семейство из нескольких SKU не схлопывается в один товар."""
+    resolution = resolve_entity(
+        "умная колонка",
+        [
+            "Умная колонка Яндекс Станция Лайт",
+            "Умная колонка Яндекс Станция Макс",
+            "Умная колонка Яндекс Станция Мини 2",
+        ],
+    )
     assert not resolution.resolved
 
 
@@ -46,7 +55,7 @@ def test_short_tokens_are_not_fuzzy_matched() -> None:
 
 
 def test_resolution_is_logged(caplog) -> None:
-    """Резолюция пишется в лог (trace/audit): «resolved ... -> ... (fuzzy ...)»."""
+    """Резолюция пишется в лог (trace/audit): «resolved ... -> ...»."""
     import logging
 
     with caplog.at_level(logging.INFO, logger="onec_analyst.entities"):
@@ -56,6 +65,37 @@ def test_resolution_is_logged(caplog) -> None:
         "resolved" in record.getMessage() and "Колонка Му" in record.getMessage()
         for record in caplog.records
     )
+
+
+def test_genitive_family_filter_keeps_all_skus() -> None:
+    """«умной колонки» находит всё семейство, не один SKU."""
+    import pandas as pd
+
+    from onec_analyst.analytics import get_total
+
+    frame = pd.DataFrame(
+        {
+            "date": pd.to_datetime(["2025-01-15", "2025-02-15", "2025-03-15", "2025-04-15"]),
+            "product": [
+                "Умная колонка Яндекс Станция Лайт",
+                "Умная колонка Яндекс Станция Макс",
+                "Умная колонка Яндекс Станция Мини 2",
+                "Ноутбук Beta",
+            ],
+            "counterparty": ["A", "B", "C", "D"],
+            "quantity": [1.0, 2.0, 3.0, 10.0],
+            "revenue": [100.0, 200.0, 300.0, 999.0],
+        }
+    )
+    row = get_total(
+        frame,
+        start_date="2025-01-01",
+        end_date="2025-12-31",
+        product_filter="умной колонки",
+    ).iloc[0]
+    assert float(row["revenue"]) == 600.0
+    assert float(row["quantity"]) == 6.0
+    assert int(row["rows_count"]) == 3
 
 
 def test_empty_raw_returns_raw() -> None:

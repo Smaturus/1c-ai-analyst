@@ -38,7 +38,7 @@ from onec_analyst.agent.tools import (
     validate_meta_arguments,
 )
 from onec_analyst.clarification import force_interpretation
-from onec_analyst.entities import normalize, resolve_entity
+from onec_analyst.entities import is_lemma_subsequence, normalize, resolve_entity
 from onec_analyst.llm_agent import (
     AgentDecision,
     ClarificationPlan,
@@ -131,7 +131,8 @@ def find_hallucinated_filter(
     """Ключ фильтра, который модель выдумала, а не взяла из вопроса/каталога.
 
     Ветки (см. DECISIONS #19 и #30):
-    1. значение фильтра — подстрока вопроса (регистронезависимо) → ок;
+    1. значение фильтра — подстрока вопроса (регистронезависимо) или
+       lemma-подпоследовательность токенов («умная колонка» ↔ «умной колонки») → ок;
     2. значение резолвится в каталог витрины и не является строгим префиксом
        названия (парафраз: «Beta» → «Ноутбук Beta», «кондиционеры» →
        «Кондиционер») → ок;
@@ -143,19 +144,23 @@ def find_hallucinated_filter(
     Пустой ``catalog`` не считается ошибкой: тогда ветка 2/3 просто не
     срабатывает (как на путях без витрины), и решение принимается по веткам 1 и 4.
     """
-    lowered = (question or "").casefold()
+    question_text = question or ""
+    lowered = question_text.casefold()
     for key in _PRODUCT_FILTER_KEYS:
         value = params.get(key)
         if not (isinstance(value, str) and value.strip()):
             continue
-        needle = value.strip().casefold()
-        if needle and needle in lowered:
+        needle = value.strip()
+        lowered_needle = needle.casefold()
+        if lowered_needle and lowered_needle in lowered:
+            continue
+        if is_lemma_subsequence(needle, question_text):
             continue
         names = [str(item) for item in ((catalog or {}).get(key) or []) if str(item).strip()]
         if names:
-            resolution = resolve_entity(value.strip(), names)
+            resolution = resolve_entity(needle, names)
             if resolution.resolved and not is_strict_name_prefix(
-                value.strip(), resolution.value
+                needle, resolution.value
             ):
                 continue
         return key
