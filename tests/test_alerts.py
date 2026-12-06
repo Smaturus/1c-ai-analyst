@@ -220,3 +220,20 @@ def test_cli_status_reports_switch(
     assert alerts_main(["--status"]) == 0
 
     assert '"enabled": false' in capsys.readouterr().out
+
+def test_alert_status_includes_window(monkeypatch: pytest.MonkeyPatch) -> None:
+    class FixedDate(date):
+        today_value = MONDAY
+
+        @classmethod
+        def today(cls) -> date:
+            return cls.today_value
+
+    monkeypatch.setattr("onec_analyst.alerts.date", FixedDate)
+
+    assert isinstance(alert_status()["window"], str)
+    assert alert_status()["window"]
+
+    FixedDate.today_value = SATURDAY
+
+    assert alert_status()["window"] is None
