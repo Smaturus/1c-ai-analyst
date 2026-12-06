@@ -170,3 +170,37 @@ def test_plural_paraphrase_stays_clarified() -> None:
     )
 
     assert result == "product_filter"
+
+
+def test_genitive_lemma_filter_passes_when_present_in_question() -> None:
+    """Лемма «умная колонка» при вопросе в родительном — не галлюцинация.
+
+    Модель часто нормализует падеж; surface-подстроки в вопросе нет, но
+    lemma-токены совпадают. Семейство из 3 SKU неоднозначно для resolve —
+    пропускает именно ветка «есть в вопросе» (морфология), не #30.
+    """
+    family = {
+        "product_filter": [
+            "Умная колонка Яндекс Станция Лайт",
+            "Умная колонка Яндекс Станция Макс",
+            "Умная колонка Яндекс Станция Мини 2",
+        ],
+    }
+    result = find_hallucinated_filter(
+        "продажи умной колонки в 2025 г",
+        {"product_filter": "умная колонка"},
+        family,
+    )
+
+    assert result is None
+
+
+def test_category_prefix_still_hallucinated_without_question_mention() -> None:
+    """#30 жив: голый префикс без слова в вопросе — clarify."""
+    result = find_hallucinated_filter(
+        QUESTION_WITHOUT_FILTER,
+        {"product_filter": "Кабель"},
+        CATALOG_FULL,
+    )
+
+    assert result == "product_filter"

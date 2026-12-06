@@ -106,7 +106,7 @@ rem ходил на pypi.org проверять новые версии, лов�
 rem WARNING/ретраи и пугал пользователя, хотя установка не требовалась.
 rem Теперь сеть нужна только если пакета действительно нет в .venv.
 set "PIP_DISABLE_PIP_VERSION_CHECK=1"
-python -c "import importlib.util as u,sys; sys.exit(0 if all(u.find_spec(m) for m in ('pandas','numpy','openpyxl','streamlit','pydantic','langgraph','notion_client','matplotlib')) else 1)" >nul 2>nul
+python -c "import importlib.util as u,sys; sys.exit(0 if all(u.find_spec(m) for m in ('pandas','numpy','openpyxl','streamlit','pydantic','langgraph','notion_client','matplotlib','pymorphy3')) else 1)" >nul 2>nul
 if errorlevel 1 (
     echo [3/4] Зависимости неполные — устанавливаю из requirements.txt...
     rem Обновление pip не критично: если не получилось — идём дальше.
