@@ -16,7 +16,7 @@
 
 ## Interaction with the developer
 
-- Follow `AGENTS.md`: blocking questions must use interactive choice (`ask_user_question`), not a trailing list of open questions.
+- Blocking questions must use interactive choice (`ask_user_question`), not a trailing list of open questions.
 - Do not start mutating work without an explicit go-ahead when the user only asked to analyze/propose.
 
 ## Engineering defaults
