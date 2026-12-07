@@ -427,7 +427,7 @@ python scripts/load_testing_to_sqlite.py --stats
 - **Лимиты LLM:** 15 вызовов на сессию и 100 в день глобально (per-call); при исчерпании и включённой галочке «Спросить» блокируется с сообщением, а не подменяется правилами; для локальной Ollama лимиты не проверяются и квота не расходуется; ручной сброс — только с `RATE_LIMIT_ALLOW_RESET=1`.
 - **Данные и секреты:** в репозитории только синтетика; `.env`, реальные выгрузки 1С, локальная база, сертификат НУЦ и файлы стресс-тестов исключены через `.gitignore`.
 - **Ключи не публикуются:** ключи LLM живут только в локальном `.env`; файл не отслеживается git, в истории репозитория ключей нет (проверяется по всем blob-объектам). Локальная версия UI `app_local.py` в GitHub не попадает никогда — публикуется только `app.py`.
-- **Безопасность поставки в CI:** secret scan (gitleaks), SAST в два слоя — Bandit (fail на high) и Semgrep security-pack (fail на ERROR); права CI — least privilege (`contents: read`); изменения в `main` только через зелёный CI.
+- **Безопасность поставки в CI:** secret scan (gitleaks), SCA (pip-audit, fail на известных CVE), SAST в два слоя — Bandit (fail на high) и Semgrep security-pack (fail на ERROR); права CI — least privilege (`contents: read`); изменения в `main` только через зелёный CI.
 
 ## Стек
 
@@ -448,8 +448,10 @@ python smoke_test.py         # SMOKE TEST PASSED
 python smoke_llm.py          # SMOKE LLM PASSED: 95 проверок
 ruff check src               # линтер
 mypy                         # типы
+pip-audit                    # SCA (в CI; job падает на известных CVE)
 bandit -r src -c pyproject.toml -lll   # SAST (в CI; job падает на high)
-semgrep scan --config p/python --config p/security-audit src --severity ERROR --error   # SAST 2-й слой (в CI; job падает на ERROR)
+pipx install semgrep         # SAST 2-й слой: изолированная установка
+semgrep scan --config p/python --config p/security-audit src --severity ERROR --error   # (в CI; job падает на ERROR)
 $env:PYTHONPATH = "src"
 python -m onec_analyst.llm_agent --check   # живая проверка провайдеров, без траты токенов
 ```

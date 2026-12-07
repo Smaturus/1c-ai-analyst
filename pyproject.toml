@@ -35,8 +35,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.10", "bandit>=1.7.9", "semgrep>=1.100"]
-mcp = ["mcp>=1.20,<2"]
+dev = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.10", "bandit>=1.7.9", "pip-audit>=2.7"]
+mcp = ["mcp>=1.30,<2"]
 
 [project.urls]
 Homepage = "https://github.com/Smaturus/1c-ai-analyst"

@@ -46,6 +46,12 @@ jobs:
           pip install -r requirements.txt
           pip install -e ".[dev,mcp]"
 
+      - name: SCA (pip-audit)
+        # Гейт: non-zero exit на известных CVE в установленных зависимостях.
+        # Semgrep живёт в отдельном окружении (pipx): его пин mcp==1.29.0
+        # конфликтовал бы с mcp>=1.30 проекта и тянул уязвимый wcmatch.
+        run: pip-audit
+
       - name: Verify MCP tools register
         run: |
           python -c "import asyncio; from onec_analyst.mcp_server import mcp; print(len(asyncio.run(mcp.list_tools())), 'tools')"
@@ -60,7 +66,9 @@ jobs:
         run: bandit -r src -c pyproject.toml -f txt -lll
 
       - name: SAST (semgrep)
-        run: semgrep scan --config p/python --config p/security-audit src --severity ERROR --error
+        run: |
+          pipx install semgrep
+          semgrep scan --config p/python --config p/security-audit src --severity ERROR --error
 
       - name: Verify demo transcript contract
         run: python -X utf8 demo_transcript.py --check
