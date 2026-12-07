@@ -1665,7 +1665,8 @@ class GigaChatClient:
     def _ssl_context(self) -> ssl.SSLContext:
         """TLS-контекст: корень НУЦ Минцифры или явное отключение проверки."""
         if not self._settings.verify_tls:
-            return ssl._create_unverified_context()  # явный dev-флаг
+            # Осознанный dev-режим: включается только явным флагом verify_tls=False.
+            return ssl._create_unverified_context()  # nosemgrep: python.lang.security.unverified-ssl-context.unverified-ssl-context
         context = ssl.create_default_context()
         if self._settings.ca_bundle:
             context.load_verify_locations(cafile=self._settings.ca_bundle)

@@ -448,6 +448,7 @@ python smoke_llm.py          # SMOKE LLM PASSED: 95 проверок
 ruff check src               # линтер
 mypy                         # типы
 bandit -r src -c pyproject.toml -lll   # SAST (в CI; job падает на high)
+semgrep scan --config p/python --config p/security-audit src --severity ERROR --error   # SAST 2-й слой (в CI; job падает на ERROR)
 $env:PYTHONPATH = "src"
 python -m onec_analyst.llm_agent --check   # живая проверка провайдеров, без траты токенов
 ```

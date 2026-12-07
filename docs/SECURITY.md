@@ -8,6 +8,11 @@
 - Merge возможен после успешного обязательного CI.
 - В CI есть статический анализ кода (SAST, Bandit): находки уровня high
   блокируют merge.
+- Второй слой SAST — Semgrep (packs `p/python`, `p/security-audit`):
+  ловит классы вне покрытия Bandit (taint/injection-паттерны, framework-aware
+  правила). Выбор в пользу Semgrep против CodeQL: не требует расширения прав CI
+  (SARIF-upload) и даёт воспроизводимый локальный запуск. Блокируют merge
+  находки уровня ERROR; WARNING/INFO видны в логе. Цель — `src/`.
 - Force-push и удаление защищённой ветки запрещены.
 - Токен CI — least privilege: только чтение содержимого, без write «на будущее».
 

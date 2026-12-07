@@ -59,6 +59,9 @@ jobs:
       - name: SAST (bandit)
         run: bandit -r src -c pyproject.toml -f txt -lll
 
+      - name: SAST (semgrep)
+        run: semgrep scan --config p/python --config p/security-audit src --severity ERROR --error
+
       - name: Verify demo transcript contract
         run: python -X utf8 demo_transcript.py --check
 
