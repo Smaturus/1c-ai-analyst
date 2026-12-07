@@ -24,8 +24,9 @@
 * невалидный ответ модели — одна попытка «починить» JSON с сообщением об ошибке,
   затем дружелюбная ошибка (приложение показывает список доступных интентов).
 
-Pydantic-модели повторяют контракт :data:`analytics.INTENT_REGISTRY` /
-:data:`analytics.INTENT_PARAMETERS`; рассинхронизация проверяется функцией
+Pydantic-модели повторяют контракт :data:`intent_specs.INTENT_SPECS` (единый
+реестр интентов, DECISIONS #41), который в свою очередь зеркалирует
+:data:`analytics.INTENT_REGISTRY`; рассинхронизация проверяется функцией
 :func:`check_schema_sync` (нужен pandas-интерпретатор) и тестом
 ``smoke_llm.py`` (нужен pydantic-интерпретатор).
 
@@ -53,7 +54,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Annotated, Any, Final, Literal
+from typing import Annotated, Any, Final, Literal, get_args, get_origin
 
 from pydantic import (
     AfterValidator,
@@ -65,6 +66,7 @@ from pydantic import (
     ValidationError,
 )
 
+from onec_analyst.intent_specs import INTENT_ORDER, INTENT_SPECS, MISSING
 from onec_analyst.paths import find_repo_root
 
 _LOGGER = logging.getLogger(__name__)
@@ -117,81 +119,22 @@ __all__ = [
 ]
 
 # --------------------------------------------------------------------------- #
-# Контракт интентов (должен совпадать с analytics.INTENT_PARAMETERS)
+# Контракт интентов: источник — intent_specs.INTENT_SPECS (DECISIONS #41).
+# Консьюмеры (промпт, схемы инструментов, экспорт) выводятся из реестра;
+# сверка консьюмеров против specs — в check_schema_sync.
 # --------------------------------------------------------------------------- #
-INTENT_NAMES: Final[tuple[str, ...]] = (
-    "top_bottom_products",
-    "compare_top_products",
-    "negative_revenue",
-    "timeseries",
-    "counterparty_dynamics",
-    "group_dynamics",
-    "total",
-)
+INTENT_NAMES: Final[tuple[str, ...]] = INTENT_ORDER
 
 INTENT_PARAMETER_NAMES: Final[dict[str, tuple[str, ...]]] = {
-    "top_bottom_products": (
-        "metric",
-        "limit",
-        "ascending",
-        "start_date",
-        "end_date",
-        "product_filter",
-        "group_filter",
-    ),
-    "compare_top_products": ("period1", "period2", "top_n", "metric"),
-    "negative_revenue": ("start_date", "end_date", "group_by"),
-    "timeseries": (
-        "freq",
-        "metric",
-        "agg",
-        "start_date",
-        "end_date",
-        "fill_gaps",
-        "product_filter",
-    ),
-    "counterparty_dynamics": (
-        "period1",
-        "period2",
-        "metric",
-        "top_n",
-        "min_abs_delta",
-        "sort_by",
-        "only_drops",
-        "min_base_revenue",
-    ),
-    "group_dynamics": (
-        "period1",
-        "period2",
-        "group_by",
-        "metric",
-        "top_n",
-        "min_abs_delta",
-        "sort_by",
-        "only_drops",
-        "group_filter",
-    ),
-    "total": ("start_date", "end_date", "product_filter"),
+    name: INTENT_SPECS[name].param_names() for name in INTENT_NAMES
 }
 
 INTENT_DESCRIPTIONS: Final[dict[str, str]] = {
-    "top_bottom_products": "лучшие/худшие товары за период (топ или антитоп).",
-    "compare_top_products": "сравнение топ-товаров двух периодов (L4L): кто вошёл в топ, кто выпал, кто поднялся или опустился.",
-    "negative_revenue": "отрицательная выручка (возвраты, сторно): сумма, число строк и количество в разрезе товаров или контрагентов.",
-    "timeseries": "динамика продаж по месяцам/кварталам/годам (временной ряд).",
-    "counterparty_dynamics": "сравнение контрагентов в двух периодах: кто вырос/упал (only_drops оставляет только падения).",
-    "group_dynamics": "сравнение товарных групп в двух периодах: что просело/выросло (only_drops оставляет только падения).",
-    "total": "сколько всего продали за период (одна итоговая строка).",
+    name: INTENT_SPECS[name].description for name in INTENT_NAMES
 }
 
 INTENT_EXAMPLES: Final[dict[str, str]] = {
-    "top_bottom_products": "Какие 5 товаров продаются хуже остальных за 2024 год?",
-    "compare_top_products": "Сравни топ-5 товаров за 2023 и 2024 годы",
-    "negative_revenue": "Покажи товары с отрицательной выручкой за 2024 год",
-    "timeseries": "Как менялись продажи по месяцам в 2023 году?",
-    "counterparty_dynamics": "У каких контрагентов упали продажи в 2024 по сравнению с 2023?",
-    "group_dynamics": "Какие товарные группы просели в 2024 по сравнению с 2023?",
-    "total": "Сколько мы продали за 2024 год?",
+    name: INTENT_SPECS[name].example_question for name in INTENT_NAMES
 }
 
 MetricName = Literal["revenue", "quantity"]
@@ -3008,6 +2951,11 @@ def export_schema(path: str) -> dict[str, Any]:
                 "description": INTENT_DESCRIPTIONS[name],
                 "params": list(INTENT_PARAMETER_NAMES[name]),
                 "example_question": INTENT_EXAMPLES[name],
+                "golden_case_id": INTENT_SPECS[name].golden_case_id,
+                "metrics": {
+                    "default": INTENT_SPECS[name].default_metric,
+                    "allowed": list(INTENT_SPECS[name].allowed_metrics),
+                },
             }
             for name in INTENT_NAMES
         },
@@ -3019,8 +2967,24 @@ def export_schema(path: str) -> dict[str, Any]:
     return schema
 
 
+def _literal_choices(annotation: Any) -> tuple[str, ...]:
+    """Значения Literal из аннотации Pydantic-поля (пусто, если это не Literal)."""
+    if get_origin(annotation) is Literal:
+        return get_args(annotation)
+    for item in get_args(annotation):  # Optional[Literal[...]] и т. п.
+        if get_origin(item) is Literal:
+            return get_args(item)
+    return ()
+
+
 def check_schema_sync() -> None:
-    """Проверить, что модели совпадают с ``analytics.INTENT_PARAMETERS``.
+    """Асимметричная сверка консьюмеров против ``intent_specs.INTENT_SPECS``.
+
+    Specs — единственный источник контракта интентов (DECISIONS #41). Сверяются
+    **против** specs и не сравниваются между собой: ``analytics.INTENT_PARAMETERS``,
+    сигнатуры функций ``INTENT_REGISTRY`` и Pydantic-модели параметров
+    (обязательность, enum-значения, дефолты). Конфликт падает с указанием
+    конкретной стороны; правка всегда идёт в ``intent_specs.py``.
 
     Требует pandas-интерпретатор (импортирует :mod:`analytics`). Вызывается в
     приложении при старте и в тестах на полном окружении.
@@ -3028,21 +2992,90 @@ def check_schema_sync() -> None:
     Raises
     ------
     RuntimeError
-        Если наборы интентов или параметров разошлись.
+        Списком расхождений со стороны, отставшей от specs.
     """
-    from onec_analyst.analytics import INTENT_PARAMETERS  # локальный импорт: нужен pandas
+    import inspect
 
-    if set(INTENT_PARAMETER_NAMES) != set(INTENT_PARAMETERS):
-        raise RuntimeError(
-            "llm_agent и analytics расходятся по интентам: "
-            f"{sorted(INTENT_PARAMETER_NAMES)} vs {sorted(INTENT_PARAMETERS)}"
+    # Локальный импорт: нужен pandas.
+    from onec_analyst.analytics import INTENT_PARAMETERS, INTENT_REGISTRY
+
+    problems: list[str] = []
+
+    # 1) analytics.INTENT_PARAMETERS против specs.
+    extra = sorted(set(INTENT_PARAMETERS) - set(INTENT_SPECS))
+    absent = sorted(set(INTENT_SPECS) - set(INTENT_PARAMETERS))
+    if extra or absent:
+        problems.append(
+            f"analytics: интенты {extra} вне specs / {absent} отсутствуют в analytics"
         )
-    for intent, fields in INTENT_PARAMETER_NAMES.items():
-        if set(fields) != set(INTENT_PARAMETERS[intent]):
-            raise RuntimeError(
-                f"Интент {intent}: параметры llm_agent {sorted(fields)} "
-                f"не совпадают с analytics {sorted(INTENT_PARAMETERS[intent])}"
+    for name, spec in INTENT_SPECS.items():
+        if name in INTENT_PARAMETERS and tuple(INTENT_PARAMETERS[name]) != spec.param_names():
+            problems.append(
+                f"analytics: параметры {name} {tuple(INTENT_PARAMETERS[name])} "
+                f"не совпадают со specs {spec.param_names()}"
             )
+
+    # 2) Сигнатуры функций против specs (df — технический первый параметр).
+    for name, spec in INTENT_SPECS.items():
+        handler = INTENT_REGISTRY.get(name)
+        if handler is None:
+            problems.append(f"функция: для интента {name} нет обработчика в INTENT_REGISTRY")
+            continue
+        sig_names = [
+            pname
+            for pname, parameter in inspect.signature(handler).parameters.items()
+            if pname != "df"
+            and parameter.kind
+            in (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
+        ]
+        spec_names = list(spec.param_names())
+        absent = [p for p in spec_names if p not in sig_names]
+        stranger = [p for p in sig_names if p not in spec_names]
+        if absent:
+            problems.append(f"функция {name}: параметры из specs отсутствуют в сигнатуре: {absent}")
+        if stranger:
+            problems.append(f"функция {name}: параметры вне specs: {stranger}")
+
+    # 3) Pydantic-модели против specs: имена, обязательность, enum, дефолты.
+    for name, spec in INTENT_SPECS.items():
+        model = _PARAMS_MODELS.get(name)
+        if model is None:
+            problems.append(f"модель: для интента {name} нет Pydantic-модели параметров")
+            continue
+        fields = model.model_fields
+        for param in spec.params:
+            field_info = fields.get(param.name)
+            if field_info is None:
+                problems.append(f"модель {name}: параметр {param.name} из specs отсутствует")
+                continue
+            if param.required and not field_info.is_required():
+                problems.append(f"модель {name}.{param.name}: в specs обязателен, в модели опционален")
+            if not param.required and field_info.is_required():
+                problems.append(f"модель {name}.{param.name}: в specs опционален, в модели обязателен")
+            if param.choices is not None:
+                actual = _literal_choices(field_info.annotation)
+                if set(actual) != set(param.choices):
+                    problems.append(
+                        f"модель {name}.{param.name}: значения {sorted(actual)} "
+                        f"не совпадают со specs {sorted(param.choices)}"
+                    )
+            if (
+                param.default is not MISSING
+                and not field_info.is_required()
+                and field_info.default != param.default
+            ):
+                problems.append(
+                    f"модель {name}.{param.name}: дефолт {field_info.default!r} "
+                    f"не совпадает со specs {param.default!r}"
+                )
+        if not spec.allowed_metrics and "metric" in fields:
+            problems.append(f"модель {name}: у модели есть metric, в specs метрика не заявлена")
+
+    if problems:
+        raise RuntimeError(
+            "Контракт интентов отстал от intent_specs.INTENT_SPECS "
+            "(правка — intent_specs.py, DECISIONS #41): " + "; ".join(problems)
+        )
 
 
 # --------------------------------------------------------------------------- #

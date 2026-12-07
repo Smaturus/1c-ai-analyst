@@ -109,6 +109,42 @@ UNSUPPORTED: str = (
     "запись в 1С, произвольные фильтры"
 )
 
+
+def check_specs_sync() -> None:
+    """Сверить описания MCP-инструментов против ``intent_specs.INTENT_SPECS``.
+
+    Асимметричная проверка (DECISIONS #41): имена, порядок и подписи
+    ``SUPPORTED`` должны соответствовать реестру; правка при конфликте —
+    в ``intent_specs.py``.
+
+    Raises
+    ------
+    RuntimeError
+        Списком расхождений со стороны MCP-описаний.
+    """
+    from onec_analyst.intent_specs import INTENT_SPECS
+
+    problems: list[str] = []
+    # Порядок в SUPPORTED — порядок показа в describe_capabilities (total первым);
+    # сверяется состав и подписи, не порядок (mirror существующего поведения).
+    if sorted(AVAILABLE) != sorted(INTENT_SPECS):
+        problems.append(
+            f"состав имён {sorted(AVAILABLE)} не совпадает со specs {sorted(INTENT_SPECS)}"
+        )
+    for name, label in SUPPORTED:
+        spec = INTENT_SPECS.get(name)
+        if spec is None:
+            problems.append(f"{name}: интент отсутствует в intent_specs")
+        elif label != spec.mcp_label:
+            problems.append(
+                f"{name}: подпись {label!r} не совпадает со specs {spec.mcp_label!r}"
+            )
+    if problems:
+        raise RuntimeError(
+            "MCP-описания отстали от intent_specs "
+            "(правка — intent_specs.py, DECISIONS #41): " + "; ".join(problems)
+        )
+
 _COLUMN_LABELS: dict[str, str] = {
     "rank": "Место",
     "rank_p1": "Место п1",

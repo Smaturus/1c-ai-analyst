@@ -11,7 +11,15 @@
         "product_filter",
         "group_filter"
       ],
-      "example_question": "Какие 5 товаров продаются хуже остальных за 2024 год?"
+      "example_question": "Какие 5 товаров продаются хуже остальных за 2024 год?",
+      "golden_case_id": "test_002_antitop",
+      "metrics": {
+        "default": "revenue",
+        "allowed": [
+          "revenue",
+          "quantity"
+        ]
+      }
     },
     "compare_top_products": {
       "description": "сравнение топ-товаров двух периодов (L4L): кто вошёл в топ, кто выпал, кто поднялся или опустился.",
@@ -21,7 +29,15 @@
         "top_n",
         "metric"
       ],
-      "example_question": "Сравни топ-5 товаров за 2023 и 2024 годы"
+      "example_question": "Сравни топ-5 товаров за 2023 и 2024 годы",
+      "golden_case_id": "test_031_flagship_compare",
+      "metrics": {
+        "default": "revenue",
+        "allowed": [
+          "revenue",
+          "quantity"
+        ]
+      }
     },
     "negative_revenue": {
       "description": "отрицательная выручка (возвраты, сторно): сумма, число строк и количество в разрезе товаров или контрагентов.",
@@ -30,7 +46,12 @@
         "end_date",
         "group_by"
       ],
-      "example_question": "Покажи товары с отрицательной выручкой за 2024 год"
+      "example_question": "Покажи товары с отрицательной выручкой за 2024 год",
+      "golden_case_id": "test_005_negative",
+      "metrics": {
+        "default": null,
+        "allowed": []
+      }
     },
     "timeseries": {
       "description": "динамика продаж по месяцам/кварталам/годам (временной ряд).",
@@ -43,7 +64,15 @@
         "fill_gaps",
         "product_filter"
       ],
-      "example_question": "Как менялись продажи по месяцам в 2023 году?"
+      "example_question": "Как менялись продажи по месяцам в 2023 году?",
+      "golden_case_id": "test_004_timeseries",
+      "metrics": {
+        "default": "revenue",
+        "allowed": [
+          "revenue",
+          "quantity"
+        ]
+      }
     },
     "counterparty_dynamics": {
       "description": "сравнение контрагентов в двух периодах: кто вырос/упал (only_drops оставляет только падения).",
@@ -57,7 +86,15 @@
         "only_drops",
         "min_base_revenue"
       ],
-      "example_question": "У каких контрагентов упали продажи в 2024 по сравнению с 2023?"
+      "example_question": "У каких контрагентов упали продажи в 2024 по сравнению с 2023?",
+      "golden_case_id": "test_007_counterparty",
+      "metrics": {
+        "default": "revenue",
+        "allowed": [
+          "revenue",
+          "quantity"
+        ]
+      }
     },
     "group_dynamics": {
       "description": "сравнение товарных групп в двух периодах: что просело/выросло (only_drops оставляет только падения).",
@@ -72,7 +109,15 @@
         "only_drops",
         "group_filter"
       ],
-      "example_question": "Какие товарные группы просели в 2024 по сравнению с 2023?"
+      "example_question": "Какие товарные группы просели в 2024 по сравнению с 2023?",
+      "golden_case_id": "test_006_group_dynamics",
+      "metrics": {
+        "default": "revenue",
+        "allowed": [
+          "revenue",
+          "quantity"
+        ]
+      }
     },
     "total": {
       "description": "сколько всего продали за период (одна итоговая строка).",
@@ -81,7 +126,12 @@
         "end_date",
         "product_filter"
       ],
-      "example_question": "Сколько мы продали за 2024 год?"
+      "example_question": "Сколько мы продали за 2024 год?",
+      "golden_case_id": "test_003_total",
+      "metrics": {
+        "default": null,
+        "allowed": []
+      }
     }
   },
   "clarification": "intent=clarification с вопросом и списком missing/suggestions",

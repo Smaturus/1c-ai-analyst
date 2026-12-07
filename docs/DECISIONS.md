@@ -1239,10 +1239,15 @@ MCP-сервера, `docs/intent_schema.json`) и синхронизируетс
 «четырёхсторонняя» сверка источников — вечный режим «правишь везде»: первый же
 конфликт оставляет открытым вопрос «какой из четырёх правильный».
 
-**Затронуто:** `src/onec_analyst/analytics.py` / новый `intent_specs.py`,
-`src/onec_analyst/llm_agent.py`, `src/onec_analyst/mcp_server.py`,
-`docs/intent_schema.json`, `tests/`. Реализация — TASK-3 (спринт 4), финализация
-записи — при мерже. Шаг к TASK-20: реестр эволюционирует в декларативный файл
+**Затронуто:** `src/onec_analyst/intent_specs.py` (новый, без зависимостей),
+`src/onec_analyst/llm_agent.py` (константы выводятся из specs, асимметричный
+`check_schema_sync`), `src/onec_analyst/mcp_server.py` (`check_specs_sync`),
+`docs/intent_schema.json`, `tests/test_intent_specs.py`. Реализовано в TASK-3
+(спринт 4). Границы mirror, зафиксированные реализацией: числовые ограничения
+(`ge`/`le`) остаются в Pydantic-моделях; порядок показа инструментов в MCP
+(`total` первым) — собственность MCP-сервера, сверяются состав и подписи;
+snapshot-hash системного промпта подтверждён байт-в-байт идентичным до и после
+ввода реестра. Шаг к TASK-20: реестр эволюционирует в декларативный файл
 семантического слоя.
 
 ---
