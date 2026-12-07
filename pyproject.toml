@@ -35,7 +35,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.10"]
+dev = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.10", "bandit>=1.7.9"]
 mcp = ["mcp>=1.20,<2"]
 
 [project.urls]
@@ -80,6 +80,13 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 # Тесты и скрипты допускают assert и широкий except там, где это осмысленно.
 "tests/**" = ["S101", "B011", "BLE001"]
+
+[tool.bandit]
+# SAST в CI: цель — только пакет приложения (как у ruff).
+# Гейт в CI: `bandit -r src -c pyproject.toml -lll` — job падает на findings
+# уровня high; medium/low остаются видимыми в логе, но не блокируют merge.
+targets = ["src"]
+exclude_dirs = [".venv", "build", "dist", "__pycache__"]
 
 [tool.mypy]
 python_version = "3.12"

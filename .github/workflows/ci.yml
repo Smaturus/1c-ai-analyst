@@ -56,6 +56,9 @@ jobs:
       - name: Type check (mypy)
         run: mypy
 
+      - name: SAST (bandit)
+        run: bandit -r src -c pyproject.toml -f txt -lll
+
       - name: Verify demo transcript contract
         run: python -X utf8 demo_transcript.py --check
 
