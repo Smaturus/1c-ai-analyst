@@ -396,7 +396,7 @@ python scripts/load_testing_to_sqlite.py --stats
 ## Инженерные решения
 
 - **Провайдер Kimi и модель K3.1 Pro:** в сайдбаре добавлен Moonshot AI (`kimi`) рядом с DeepSeek, GigaChat, Mistral и остальными OpenAI-совместимыми провайдерами. В селекторе «Модель LLM» можно выбрать базовую `kimi-k3` или **Kimi K3.1 Pro** (`kimi-k3.1-pro`) — без правки `.env`, выбор живёт только в текущей сессии. Live-тестирование Kimi шло при `temperature=1.0`: API семейства K3 другого значения не принимает, а сама модель при этом недетерминирована — повтор одного и того же вопроса может дать иной DSL/статус, поэтому live-метрики читаются как снимок прогона, а не как жёсткий эталон.
-- **1256 pytest-тестов** в `tests/` и CI на GitHub Actions (Python 3.12): расчёты, планировщик, LangGraph-агент, UI через `AppTest`, лимиты LLM, журнал сессий, кнопка «Выгрузить» и экспорт в Notion, беклог задач, архив 1С и тестовых артефактов в SQLite, eval (GoldSet/кассеты/replay); плюс `ruff`, `mypy` и SAST-скан `bandit` (high-находки блокируют merge).
+- **1315 pytest-тестов** в `tests/` и CI на GitHub Actions (Python 3.12): расчёты, планировщик, LangGraph-агент, UI через `AppTest`, лимиты LLM, журнал сессий, кнопка «Выгрузить» и экспорт в Notion, беклог задач, архив 1С и тестовых артефактов в SQLite, eval (GoldSet/кассеты/replay), input guardrail и офлайн red team; плюс `ruff`, `mypy` и security-гейты CI — gitleaks, SAST (bandit + semgrep), SCA (pip-audit).
 - **Защита от галлюцинаций LLM:** жёсткий JSON-DSL, Pydantic-модели с `extra="forbid"`, `dispatch_intent`, никаких чисел или SQL от модели.
 - **Журнал решений:** каждая архитектурная правка документируется в [docs/DECISIONS.md](docs/DECISIONS.md) и [docs/adr/](docs/adr/) с контекстом, отклонёнными альтернативами и причиной выбора — мотив любого решения можно восстановить постфактум.
 - **Измеримое качество моделей:** бенчмарк на программе из 57 кейсов (2 пропущено как xfail; `mock_today` для относительных дат). `deepseek-v4-flash` — 53/55 (96,4 %, p50 1,6 с, 0 ошибок); исторический базлайн `deepseek-chat` — 52/55 (94,5 %, 2 ошибки); локальная `qwen3-4b-instruct-2507` — 38/55 (69,1 %); `gemma3:4b` — 18/55 (32,7 %). GoldSet эталонов **не правится под модель**: регрессирует модель — чиним модель или промпт, не эталон.
@@ -444,11 +444,12 @@ python scripts/load_testing_to_sqlite.py --stats
 ## Проверки
 
 ```
-python -m pytest -q          # 1256 passed
+python -m pytest -q          # 1315 passed
 python smoke_test.py         # SMOKE TEST PASSED
 python smoke_llm.py          # SMOKE LLM PASSED: 95 проверок
 ruff check src               # линтер
 mypy                         # типы
+gitleaks dir . --no-banner --redact --verbose --exit-code 1   # secret scan (в CI)
 pip-audit                    # SCA (в CI; job падает на известных CVE)
 bandit -r src -c pyproject.toml -lll   # SAST (в CI; job падает на high)
 pipx install semgrep         # SAST 2-й слой: изолированная установка
@@ -479,6 +480,7 @@ python -m onec_analyst.llm_agent --check   # живая проверка про�
 - [docs/LLM_CALLS.md](docs/LLM_CALLS.md) — все LLM-вызовы, per-call лимиты, аудит, поведение при ошибках и лимитах.
 - [docs/EVAL.md](docs/EVAL.md) — eval-слой: кассеты, replay, live, judge, метрики и пороги.
 - [docs/DECISIONS.md](docs/DECISIONS.md) — журнал принятых решений: канон S1, Ollama, лимиты, ошибки LLM, кэш промпта.
+- [docs/SECURITY.md](docs/SECURITY.md) — публичная политика безопасности: защита исходников и секретов, зависимости и CI-гейты, агент и MCP.
 - [docs/SPRINT-S1.md](docs/SPRINT-S1.md) — спринт «Канонизация»: истории, AC, итоги.
 - [docs/RUNBOOK.md](docs/RUNBOOK.md) — запуск, выгрузка 1С, лицензии, типовые ошибки.
 - [docs/UI_ACCEPTANCE.md](docs/UI_ACCEPTANCE.md) — приёмка UI и контрольные вопросы.

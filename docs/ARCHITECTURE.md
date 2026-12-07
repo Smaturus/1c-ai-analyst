@@ -100,6 +100,7 @@ flowchart TB
 | `onec_analyst.agent.llm` | Провайдерный слой LangGraph-агента: GigaChat через официальную `langchain-gigachat`, адаптер к интерфейсу `complete`/`chat`; модель — только `model=settings.model`, без хардкода и автоподбора ([ADR 0014](adr/0014-gigachat-langchain.md)) | `make_agent_client`, `LangChainGigaChatClient` |
 | `onec_analyst.agent.audit` | Аудит шагов графа: `graph_start/end`, `agent_decision`, `validate_ok/fail`, `fix_dsl`, `clarify`, `refuse`, `handle_error`; без вопроса и секретов ([ADR 0015](adr/0015-native-tools-audit.md)) | `audit_event` |
 | `onec_analyst.clarification` | Текст после уточнения; принудительная интерпретация | `choose_clarified_text`, `force_interpretation` |
+| `onec_analyst.input_guard` | Детерминированный input guardrail до LLM: сигнатуры instruction-override, выдачи system prompt/секретов и подмены роли, простая обфускация; вердикт allow/refuse, строки фильтров в кавычках проходят (DECISIONS #40) | `inspect_user_input`, `GuardVerdict` |
 | `onec_analyst.dispatcher` | Единая точка обработки вопроса: план → защита → расчёт → сводка; без импорта Streamlit ([ADR 0013](adr/0013-langgraph-hybrid-contract.md)) | `process_request`, `AssistantResult` |
 | `onec_analyst.session_log` | Журнал аналитических сессий в `db/sessions.db`: одна строка на запрос, fail-safe запись, пометки выгрузки ([ADR 0016](adr/0016-session-journal-notion-export.md)) | `record_request`, `pending_records`, `mark_exported` |
 | `onec_analyst.notion_export` | Выгрузка журнала во внешнюю витрину и беклог задач — **вне пути обработки запроса** ([ADR 0016](adr/0016-session-journal-notion-export.md)) | `export_chat`, `export_pending`, `add_backlog_item` |
@@ -139,12 +140,13 @@ flowchart TB
 ### 3.4. LLM-путь
 
 1. UI собирает вопрос, историю и профиль данных.
-2. При включённой LLM — проверка `rate_limiter`; при исчерпании — блокировка запроса с `error`, без подмены правилами (DECISIONS #21).
-3. Ответ модели → нативный tool call (OpenAI/DeepSeek/Ollama/GigaChat) или JSON-адаптер; при ошибке — одна «починка».
-4. `guard_decision` не даёт подменить запрос про возвраты антитопом.
-5. `to_dispatch_params` → `dispatch_intent` → DataFrame → таблица / Altair / сводка.
-6. `check_schema_sync()` сверяет Pydantic с `INTENT_PARAMETERS`; схема также в `docs/intent_schema.json`.
-7. Каждый шаг агентного графа пишется в `.mcp_state/audit.jsonl` (ADR 0015); сырой вопрос и секреты не логируются.
+2. Input guardrail: детерминированная проверка текста до LLM — явные инъекции (instruction override, попытка выдать system prompt/секреты, подмена роли) и простая обфускация получают нейтральный отказ; строки фильтров/сущностей в кавычках проходят (DECISIONS #40).
+3. При включённой LLM — проверка `rate_limiter`; при исчерпании — блокировка запроса с `error`, без подмены правилами (DECISIONS #21).
+4. Ответ модели → нативный tool call (OpenAI/DeepSeek/Ollama/GigaChat) или JSON-адаптер; при ошибке — одна «починка».
+5. `guard_decision` не даёт подменить запрос про возвраты антитопом.
+6. `to_dispatch_params` → `dispatch_intent` → DataFrame → таблица / Altair / сводка.
+7. `check_schema_sync()` сверяет Pydantic с `INTENT_PARAMETERS`; схема также в `docs/intent_schema.json`.
+8. Каждый шаг агентного графа пишется в `.mcp_state/audit.jsonl` (ADR 0015); сырой вопрос и секреты не логируются.
 
 Офлайн-правила (`RuleBasedPlanner`) — **safety net**, а не второй DSL-движок: эвристики и регулярки разбирают типовые формулировки без API; числа по-прежнему считает только `analytics.dispatch_intent` / pandas. Источник истины схемы интентов — `INTENT_REGISTRY` / Pydantic, не набор правил.
 

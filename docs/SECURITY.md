@@ -7,7 +7,8 @@
 - Изменения в ветку по умолчанию попадают только через pull request.
 - Merge возможен после успешного обязательного CI.
 - В CI есть статический анализ кода (SAST, Bandit): находки уровня high
-  блокируют merge.- Второй слой SAST — Semgrep (packs `p/python`, `p/security-audit`):
+  блокируют merge.
+- Второй слой SAST — Semgrep (packs `p/python`, `p/security-audit`):
   ловит классы вне покрытия Bandit (taint/injection-паттерны, framework-aware
   правила). Выбор в пользу Semgrep против CodeQL: не требует расширения прав CI
   (SARIF-upload) и даёт воспроизводимый локальный запуск. Блокируют merge
@@ -30,7 +31,6 @@
   границами.
 - В CI есть SCA-гейт (pip-audit): аудит установленных зависимостей по базе
   известных уязвимостей; находка блокирует merge.
-
 - Dependabot alerts используются как сигнал.
 - Автоматические PR security updates и дополнительные платные слои scanning —
   отдельные решения, не часть этой политики.
