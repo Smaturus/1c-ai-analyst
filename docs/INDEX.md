@@ -26,7 +26,7 @@
 | [EVAL.md](EVAL.md) | Eval-слой: кассеты, replay, live, judge, метрики и пороги |
 | [DECISIONS.md](DECISIONS.md) | Журнал принятых решений (канон спринта S1) |
 | [PUBLIC-DATA-POLICY.md](PUBLIC-DATA-POLICY.md) | Политика публичных данных: что публикуется, что нет, как проверяется |
-| [SECURITY.md](SECURITY.md) | Публичная политика: защита ветки, секреты, least privilege агента/MCP (без эксплуатационного runbook) |
+| [SECURITY.md](SECURITY.md) | Политика безопасности: защита ветки, секреты, агент и MCP |
 | [SPRINT-S1.md](SPRINT-S1.md) | Спринт «Канонизация»: истории, AC, итоги |
 | [TZ_64_patched_instruction.md](TZ_64_patched_instruction.md) | Перечень правок ТЗ 6.4 «было → стало» |
 | [VIBECODING_EXPERIENCE.md](VIBECODING_EXPERIENCE.md) | Ретроспектива сессии: методика, код, процесс |
