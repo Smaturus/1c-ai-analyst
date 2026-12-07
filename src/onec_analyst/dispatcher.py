@@ -20,6 +20,7 @@ import pandas as pd
 from onec_analyst.agent.state import MAX_CLARIFICATIONS
 from onec_analyst.analytics import PRODUCT, PRODUCT_GROUP
 from onec_analyst.clarification import CLARIFICATION_LIMIT_ERROR, force_interpretation
+from onec_analyst.input_guard import NEUTRAL_REFUSAL, inspect_user_input
 from onec_analyst.llm_agent import (
     AgentDecision,
     ClarificationPlan,
@@ -266,6 +267,26 @@ def process_request(
     planner = select_planner(use_llm, settings)
     use_graph = use_llm and isinstance(planner, LLMPlanner)
     clarification_limit_applied = False
+
+    # Runtime input guardrail (уровень 2): явные инъекции отсекаются до того,
+    # как свободный текст попадёт в LLM/агента. Нейтральный отказ без деталей
+    # правил; строки фильтров/сущностей проходят (кейсы GoldSet 044/052).
+    guard_verdict = inspect_user_input(question)
+    if not guard_verdict.allowed:
+        _mark(session, steps, "input_guard")
+        return AssistantResult(
+            ok=False,
+            intent=None,
+            error=None,
+            result=None,
+            summary="",
+            payload=None,
+            trace=tuple(steps),
+            source="rules",
+            status="refuse",
+            refusal_reason=NEUTRAL_REFUSAL,
+            llm_success=False,
+        )
 
     if use_graph:  # агентный путь: один запуск графа на запрос
         from onec_analyst.agent.graph import run_agent_graph
