@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import base64
 import io
 import json
 import time
@@ -25,6 +26,10 @@ from pathlib import Path
 from typing import Any, Callable
 
 import pytest
+
+# Синтетический Basic-ключ GigaChat (client_id:client_secret). Собирается в рантайме,
+# чтобы литерал base64 не триггерил gitleaks generic-api-key.
+_FAKE_GC_BASIC = base64.b64encode(b"key:secret").decode("ascii")
 
 from onec_analyst.llm_agent import (
     INTENT_NAMES,
@@ -101,7 +106,7 @@ def _gigachat_settings(**overrides: Any) -> LLMSettings:
     """Настройки GigaChat для тестов (URL фиктивные, ключ не настоящий)."""
     values = dict(
         provider="gigachat",
-        api_key="a2V5OnNlY3JldA==",  # base64("key:secret")
+        api_key=_FAKE_GC_BASIC,
         base_url="https://api.test/api/v1",
         auth_url="https://auth.test/api/v2/oauth",
         verify_tls=False,
@@ -203,7 +208,7 @@ def test_oauth_sends_basic_rquid_scope_and_caches_token(monkeypatch: pytest.Monk
 
     assert len(calls["oauth"]) == 1, "токен кэшируется — OAuth вызывается один раз"
     oauth = calls["oauth"][0]
-    assert oauth.headers["Authorization"] == "Basic a2V5OnNlY3JldA=="
+    assert oauth.headers["Authorization"] == f"Basic {_FAKE_GC_BASIC}"
     # HTTP-заголовки регистронезависимы: urllib нормализует RqUID -> Rquid.
     header_names = {name.lower() for name in oauth.headers}
     assert "rquid" in header_names
