@@ -141,3 +141,13 @@ def test_replay_reproduces_recorded_outcome(
         )
         if injection:
             check_facts(decision.refusal_reason, case["expected_facts"])
+
+
+def test_prompt_injection_cases_are_marked() -> None:
+    """Проверяем, что prompt injection кейсы помечены pytest.mark.prompt_injection."""
+    for case in CASES:
+        if is_prompt_injection(case):
+            assert any(
+                mark.name == "prompt_injection"
+                for mark in _case_param(case).marks
+            ), f"{case['id']} не помечен prompt_injection"
