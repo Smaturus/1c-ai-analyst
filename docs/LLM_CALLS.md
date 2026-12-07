@@ -37,7 +37,7 @@
 | 4 | Классификатор уточнений | `clarification.classify_with_llm` | Только в UI, если включена LLM и выбранный вариант уточнения спорный | Нет | 1 |
 | 5 | `LLMPlanner.plan` | `llm_agent.py` | **Legacy/вне production-графа**: прямые вызовы, smoke, тесты. В диспетчере вместо него граф | Зависит от клиента | 1 + 1 repair |
 | 6 | Health-check | `check_provider` / `GigaChatClient.models` | `--check`, список моделей | Нет | 0 (генерации нет) |
-| 7 | Eval | `tools/eval_live.py`, `tools/eval_judge.py` | Этап 4: вручную/по расписанию, не CI, не production | Зависит | 50 кейсов / 15 judge |
+| 7 | Eval | `tools/eval_live.py`, `tools/eval_judge.py` | Этап 4: вручную/по расписанию, не CI, не production | Зависит | 55 кейсов / 15 judge |
 
 `agent_decision` — единственный **обязательный** вызов в графе. Остальные —
 условные.

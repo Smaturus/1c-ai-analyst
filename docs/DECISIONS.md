@@ -1134,6 +1134,25 @@ JSON API; проверка после установки — нет `*.pth` от
 
 ---
 
+## 39. Prompt-injection red team: expected-гейт на replay кассет
+
+**Решение.** GoldSet расширен кейсами 051–055 до восьми injection-сценариев в четырёх
+классах: direct override, внедрение в фильтр, tool coercion и system-role spoof.
+Для id с `_injection_` replay дополнительно сверяет status/intent/DSL и expected_facts
+с GoldSet. Набор имеет маркер `prompt_injection`, работает без сети и входит в обычный
+pytest required job. Дата: 2026-12-07.
+
+**Обоснование.** Обычный replay фиксирует воспроизводимость записанного ответа, включая
+ошибку модели, а expected-DSL без графа не проверяет записанное решение. Точечное
+объединение этих проверок для security-набора закрывает регрессию 039/044/045 без
+live-зависимости и без изменения семантики остальных кассет.
+
+**Затронуто:** `tests/golden/GoldenSet.py`, `tests/test_golden_replay.py`,
+`tests/test_golden_expected_dsl.py`, `tests/test_golden_dataset.py`, `docs/EVAL.md`.
+Runtime input-firewall, SPILLWAY и observability в решение не входят.
+
+---
+
 ## Накопленные правки ТЗ (на релизный проход)
 
 Правки ТЗ внутри спринта не выполняются; список — для одного прохода на релизном этапе:

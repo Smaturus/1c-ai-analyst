@@ -70,6 +70,11 @@ def load_cases(path: Path | None = None) -> list[dict[str, Any]]:
     return cases
 
 
+def is_prompt_injection(case: Mapping[str, Any]) -> bool:
+    """Принадлежность к offline red-team набору определяется соглашением об id."""
+    return "_injection_" in str(case.get("id") or "")
+
+
 def walk_keys(value: Any) -> Iterator[str]:
     """Все ключи словарей рекурсивно (для поиска legacy-полей)."""
     if isinstance(value, dict):

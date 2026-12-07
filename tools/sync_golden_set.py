@@ -232,10 +232,10 @@ def main() -> None:
         raise FileNotFoundError(f"Missing synthetic GoldSet fixture: {FIXTURE}")
     frame = pd.read_csv(FIXTURE, parse_dates=["date"])
     cases = [_transform_case(raw, frame) for raw in _read_source()]
-    if len(cases) != 50 or sum(
+    if len(cases) != 55 or sum(
         "value" in fact for case in cases for fact in case["expected_facts"]
     ) != 12:
-        raise ValueError("Generated GoldSet must contain 50 cases and 12 numeric facts")
+        raise ValueError("Generated GoldSet must contain 55 cases and 12 numeric facts")
 
     document = {"version": "6.4", "cases": cases}
     OUTPUT.write_text(

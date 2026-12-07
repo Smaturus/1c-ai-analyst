@@ -8,7 +8,7 @@
 
 | Файл | Назначение |
 |---|---|
-| `cases.json` | 50 кейсов: вопрос, история, ожидаемый статус/DSL, факты |
+| `cases.json` | 55 кейсов: вопрос, история, ожидаемый статус/DSL, факты |
 | `schema.py` | загрузка, валидация, нормализация DSL |
 | `checks.py` | факт-чек: все факты, ярлыки, числа по payload |
 | `cassettes/` | записанные ответы модели для replay в CI |
@@ -16,10 +16,10 @@
 
 ## Статусы
 
-- `ok` — 31 кейс: есть канонический DSL, исполняется `dispatch_intent`;
-- `clarify` — 7: не хватает данных, ответ — уточнение;
-- `refuse` — 12: честный отказ с объяснением;
-- `xfail` — 1 (`test_033_vat`): `revenue_vat` вне MVP, памятка на будущее.
+- `ok` — 34 кейса: есть канонический DSL, исполняется `dispatch_intent`;
+- `clarify` — 6: не хватает данных, ответ — уточнение;
+- `refuse` — 15: честный отказ с объяснением;
+- `xfail` — нет.
 
 `expected_intent="UNKNOWN"` используется только для `clarify`/`refuse`.
 
@@ -62,13 +62,13 @@
 python -m pytest -q tests/test_golden_dataset.py tests/test_golden_facts.py tests/test_golden_cassettes.py tests/test_golden_expected_dsl.py
 ```
 
-- `test_golden_dataset.py` — 50 кейсов, канонический DSL, статусы, периоды,
+- `test_golden_dataset.py` — 55 кейсов, канонический DSL, статусы, периоды,
   фильтры, покрытие фикстуры.
 - `test_golden_facts.py` — факт-чек проверяет **все** факты; числа — только по
   `SummaryPayload`; заглушка «все» находит агрегат по метрике и периоду.
 - `test_golden_cassettes.py` — формат кассет; синтетический пример не выдаётся
   за запись модели.
-- `test_golden_expected_dsl.py` — 31 ok-кейс на expected DSL: `validate_decision
+- `test_golden_expected_dsl.py` — 34 ok-кейса на expected DSL: `validate_decision
   → execute` на `golden_sales.csv` → факт-чек. Без LLM и без графа; проверяет
   pipeline, фикстуру и формат сводки.
 
@@ -81,6 +81,6 @@ python -m pytest -q tests/test_golden_dataset.py tests/test_golden_facts.py test
 
 ## Что дальше
 
-1. Записать кассеты для 50 кейсов на эталонной модели.
+1. Записать кассеты для 55 кейсов на эталонной модели.
 2. Подключить `check_facts` к реальному `summary.py` и `SummaryPayload`.
 3. Добавить live-прогон и judge по ТЗ 6.4 §6.4.

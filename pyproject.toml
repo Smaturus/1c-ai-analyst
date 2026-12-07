@@ -50,6 +50,9 @@ where = ["src"]
 testpaths = ["tests"]
 pythonpath = [".", "src"]
 addopts = "-ra"
+markers = [
+    "prompt_injection: offline replay and expected-contract tests for prompt-injection cases",
+]
 
 [tool.ruff]
 line-length = 120

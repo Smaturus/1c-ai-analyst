@@ -9,7 +9,7 @@ messages и ключей.
 
 Использование::
 
-    python tools/record_cassettes.py                 # все 50, провайдер из .env
+    python tools/record_cassettes.py                 # все 55, провайдер из .env
     python tools/record_cassettes.py --case test_001_top_simple
     python tools/record_cassettes.py --force         # перезаписать recorded
     python tools/record_cassettes.py --provider gigachat --model GigaChat-2-Pro
